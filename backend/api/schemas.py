@@ -39,3 +39,8 @@ class VacationRequestCreate(BaseModel):
 class VacationResolve(BaseModel):
     status: str
     resolver_user_id: int
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str

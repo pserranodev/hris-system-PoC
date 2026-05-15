@@ -6,7 +6,12 @@ import asyncio
 import os
 from datetime import date, timedelta
 from dotenv import load_dotenv
+import bcrypt
 from persistence.adapters.postgresql.adapter import PostgreSQLAdapter
+
+
+def _hash(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 load_dotenv()
 
@@ -26,13 +31,17 @@ async def seed():
     # ------------------------------------------------------------------
     # Users
     # ------------------------------------------------------------------
-    await db.execute("""
-        INSERT INTO users (email, password_hash, role) VALUES
-            ('admin@flink.com',   '$2b$12$mock_hash_replace_before_enabling_auth', 'admin'),
-            ('hr@flink.com',      '$2b$12$mock_hash_replace_before_enabling_auth', 'hr'),
-            ('manager@flink.com', '$2b$12$mock_hash_replace_before_enabling_auth', 'manager')
-        ON CONFLICT (email) DO NOTHING
-    """)
+    # Passwords: admin→admin123  hr→hr123  manager→manager123
+    for email, password, role in [
+        ("admin@flink.com",   "admin123",   "admin"),
+        ("hr@flink.com",      "hr123",      "hr"),
+        ("manager@flink.com", "manager123", "manager"),
+    ]:
+        await db.execute(
+            "INSERT INTO users (email, password_hash, role) VALUES (:email, :hash, :role) "
+            "ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash",
+            {"email": email, "hash": _hash(password), "role": role},
+        )
     print("✓ users")
 
     # ------------------------------------------------------------------

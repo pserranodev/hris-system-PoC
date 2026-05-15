@@ -1,13 +1,34 @@
 from fastapi import APIRouter, Depends
-from api.deps import get_service
+from api.deps import get_service, get_auth, get_current_user
 from api.schemas import (
     EmployeeCreate, EmployeeUpdate,
     ContractCreate,
     VacationRequestCreate, VacationResolve,
+    LoginRequest,
 )
 from services.hris import HRISService
+from services.auth import AuthService
 
-router = APIRouter()
+# Public — no auth required
+public_router = APIRouter()
+
+# Protected — JWT required on every request
+router = APIRouter(dependencies=[Depends(get_current_user)])
+
+
+# ----------------------------------------------------------------------
+# Auth (public)
+# ----------------------------------------------------------------------
+
+@public_router.post("/auth/login")
+async def login(body: LoginRequest, auth: AuthService = Depends(get_auth)):
+    token = await auth.login(body.email, body.password)
+    return {"access_token": token, "token_type": "bearer"}
+
+
+@router.get("/auth/me")
+async def me(current_user: dict = Depends(get_current_user)):
+    return current_user
 
 
 # ----------------------------------------------------------------------
@@ -101,3 +122,12 @@ async def request_vacation(employee_id: int, body: VacationRequestCreate,
 async def resolve_vacation(request_id: int, body: VacationResolve,
                            svc: HRISService = Depends(get_service)):
     await svc.resolve_vacation(request_id=request_id, **body.model_dump())
+
+
+# ----------------------------------------------------------------------
+# Emergency contacts
+# ----------------------------------------------------------------------
+
+@router.get("/employees/{employee_id}/emergency-contacts")
+async def list_emergency_contacts(employee_id: int, svc: HRISService = Depends(get_service)):
+    return await svc.list_emergency_contacts(employee_id)

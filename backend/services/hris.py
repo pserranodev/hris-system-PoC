@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from persistence.repositories.employee import EmployeeRepository
 from persistence.repositories.contract import ContractRepository
 from persistence.repositories.vacation import VacationRepository
+from persistence.repositories.emergency_contact import EmergencyContactRepository
 
 
 class HRISService:
@@ -12,10 +13,12 @@ class HRISService:
 
     def __init__(self, employees: EmployeeRepository,
                  contracts: ContractRepository,
-                 vacations: VacationRepository):
+                 vacations: VacationRepository,
+                 emergency_contacts: EmergencyContactRepository):
         self._employees = employees
         self._contracts = contracts
         self._vacations = vacations
+        self._emergency_contacts = emergency_contacts
 
     # ------------------------------------------------------------------
     # Employees
@@ -145,3 +148,11 @@ class HRISService:
         if status not in ("approved", "rejected"):
             raise HTTPException(status_code=400, detail="status must be 'approved' or 'rejected'")
         await self._vacations.resolve(request_id, status, resolver_user_id)
+
+    # ------------------------------------------------------------------
+    # Emergency contacts
+    # ------------------------------------------------------------------
+
+    async def list_emergency_contacts(self, employee_id: int) -> list[dict]:
+        await self.get_employee(employee_id)
+        return await self._emergency_contacts.list_by_employee(employee_id)
