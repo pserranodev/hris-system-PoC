@@ -14,6 +14,7 @@ export default function EmployeeDetail() {
   const [contracts, setContracts] = useState<any[]>([]);
   const [vacations, setVacations] = useState<any[]>([]);
   const [balance, setBalance] = useState<any>(null);
+  const [emergencyContacts, setEmergencyContacts] = useState<any[]>([]);
 
   useEffect(() => {
     if (!eid || isNaN(eid)) return;
@@ -21,6 +22,7 @@ export default function EmployeeDetail() {
     api.listContracts(eid).then(setContracts);
     api.listVacations(eid).then(setVacations);
     api.vacationBalance(eid).then(setBalance).catch(() => {});
+    api.listEmergencyContacts(eid).then(setEmergencyContacts);
   }, [eid]);
 
   const resolve = async (reqId: number, status: string) => {
@@ -146,6 +148,37 @@ export default function EmployeeDetail() {
                           </>
                         )}
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+        </CardContent>
+      </Card>
+
+      {/* Emergency contacts */}
+      <Card>
+        <CardHeader><CardTitle>Emergency Contacts</CardTitle></CardHeader>
+        <CardContent>
+          {emergencyContacts.length === 0
+            ? <p className="text-sm text-gray-400">No emergency contacts.</p>
+            : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-gray-500 border-b">
+                    <th className="pb-2">Name</th>
+                    <th className="pb-2">Relationship</th>
+                    <th className="pb-2">Phone</th>
+                    <th className="pb-2">Email</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {emergencyContacts.map((c) => (
+                    <tr key={c.id} className="border-b last:border-0">
+                      <td className="py-2 font-medium">{c.name}</td>
+                      <td className="py-2 text-gray-600">{c.relationship ?? "—"}</td>
+                      <td className="py-2">{c.phone_number ?? "—"}</td>
+                      <td className="py-2">{c.email ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>

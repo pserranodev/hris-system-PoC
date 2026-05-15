@@ -1,10 +1,22 @@
+import { getToken, clearToken } from "@/lib/auth";
+
 const BASE = "http://localhost:8000";
 
 async function request(path: string, options?: RequestInit) {
+  const token = getToken();
   const res = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     ...options,
   });
+
+  if (res.status === 401) {
+    clearToken();
+    window.location.href = "/login";
+    throw new Error("Unauthorized");
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail ?? `HTTP ${res.status}`);
@@ -14,6 +26,11 @@ async function request(path: string, options?: RequestInit) {
 }
 
 export const api = {
+  // Auth
+  login: (data: { email: string; password: string }) =>
+    request("/auth/login", { method: "POST", body: JSON.stringify(data) }),
+  me: () => request("/auth/me"),
+
   // Dashboard
   dashboard: (withinDays = 30) =>
     request(`/dashboard?within_days=${withinDays}`),
@@ -54,4 +71,8 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
+
+  // Emergency contacts
+  listEmergencyContacts: (employeeId: number) =>
+    request(`/employees/${employeeId}/emergency-contacts`),
 };
